@@ -59,7 +59,7 @@ def serve_image(img_: str) -> Response:
 
 # deterministic delay in the server before the db read
 def jitter(string):
-    digest = hashlib.sha256(string.encode("utf-8")).digest()
+    digest = hashlib.md5(string.encode()).digest()
     value = int.from_bytes(digest[:8], byteorder="big", signed=False)
     timer = value % 31
     asyncio.sleep(timer)
@@ -72,7 +72,7 @@ def verify_banner_header(x_banner_key: str) -> None:
 
 
 @app.get("/banner")
-async def get_banner(
+async def main(
     repo_name: str = Header(default="readme-banner", alias="repo-name"),
     x_banner_key: str = Header(default="", alias="X-Banner-Key"),
 ) -> Response:
@@ -101,9 +101,9 @@ async def get_banner(
     db_data["rate_limit"].update({repo_name: new_available_at})
 
     # --- if all 30 images have been shown reset the cycle ---
-    shown_images = db_data["shown_banners"]
+    shown_banners0 = db_data["shown_banners"].copy()  # backup the set
     all_images = set(IMAGES)
-    unseen = all_images.difference(shown_images)
+    unseen = all_images.difference(db_data["shown_banners"])
     if not unseen:
         unseen = list(all_images)
         db_data["shown_banners"].clear()
@@ -115,8 +115,11 @@ async def get_banner(
     db_data["shown_banners"].add(image_)
 
     # --- serve the image update db ---
-    db.set_data(db_data)
-    return serve_image(image_)
+    if not shown_banners0 == db.get_data()["shown_banners"]:
+        return main(repo_name, x_banner_key)
+    else:
+        db.set_data(db_data)
+        return serve_image(image_)
 
 
 @app.post("/reset")
