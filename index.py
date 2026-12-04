@@ -33,7 +33,7 @@ value_bindings = {
     "password": os.environ.get("REDIS_DATA_PASSWORD"),
 }
 
-db = Database(tuple(value_bindings.values()))
+db = Database(**value_bindings)
 
 
 def serve_image(img_: str) -> Response:
@@ -130,7 +130,6 @@ async def reset_banner_cycle(
     verify_banner_header(x_banner_key)
     db_data = {"rate_limit": {repo_name: datetime.now(timezone.utc).isoformat()}}
     db.reset_data(db_data)
-
     return {"status": "ok", "reset": True}
 
 

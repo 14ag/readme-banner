@@ -4,3 +4,4 @@ __pycache__/
 .vercel
 .pytest_cache/
 *.ipynb
+.env*
