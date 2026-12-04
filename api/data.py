@@ -26,8 +26,12 @@ class Database:
     def get_data(self) -> Dict[str, Any]:
 
         if self.client.exists("readme-banner"):
-            raw_data = self.client.get("readme-banner")
-            self.data = json.loads(raw_data)
+            try:
+                raw_data = self.client.get("readme-banner")
+            except Exception as e:
+                return e
+            else:
+                self.data = json.loads(raw_data)
         shown_banner_set = set(self.data["shown_banners"])
         self.data.update({"shown_banners": shown_banner_set})
         return self.data
@@ -35,22 +39,14 @@ class Database:
     def set_data(self, data: Dict[str, Any]) -> None:
         shown_banner_arr = list(str(i) for i in data["shown_banners"])
         data.update({"shown_banners": shown_banner_arr})
-        self.client.set("readme-banner", json.dumps(data))
+        try:
+            self.client.set("readme-banner", json.dumps(data))
+        except Exception as e:
+            return e
 
     def reset_data(self, data: Dict[str, Any]) -> None:
         self.data.update({"rate_limit": data["rate_limit"]})
-        self.client.set("readme-banner", json.dumps(self.data))
-
-    def close(self) -> None:
-        """Close underlying Redis client connections."""
         try:
-            self.client.close()
-        except Exception:
-            # best-effort close; ignore errors during shutdown
-            pass
-
-    def __enter__(self) -> "Database":
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback) -> None:
-        self.close()
+            self.client.set("readme-banner", json.dumps(self.data))
+        except Exception as e:
+            return e

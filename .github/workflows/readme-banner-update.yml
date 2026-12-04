@@ -60,11 +60,29 @@ jobs:
           BANNER_KEY: ${{ secrets.BANNER_KEY }}
         run: |
           VERCEL_URL="${{ vars.VERCEL_URL }}"
-          curl -sf \
+          STATUS=$(curl -sf \
+            -w "%{http_code}" \
             -H "X-Banner-Key: ${BANNER_KEY}" \
             -H "repo-name: ${{ github.event.repository.name }}" \
             "${VERCEL_URL}/banner" \
-            --output /tmp/banner.webp
+            --output /tmp/banner.webp)
+
+
+          if [ "$STATUS" = "200" ]; then
+            echo "::notice all good"
+          elif [ "$STATUS" = "401" ]; then
+            echo "::warning please configure the BANNER_KEY secret to match the one you use in your backend"
+          elif [ "$STATUS" = "410" ]; then
+            echo "::error the image requested could not be found. please rerun the workflow"
+          elif [ "$STATUS" = "429" ]; then
+            echo "::error too many requests. please try again later"
+          elif [ "$STATUS" = "500" ]; then
+            echo "::error something went wrong"
+          else 
+            echo "::notice something"
+          fi
+
+
 
       - name: Commit and push if anything changed
         run: |

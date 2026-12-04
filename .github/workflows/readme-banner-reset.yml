@@ -22,7 +22,18 @@ jobs:
         run: |
           VERCEL_URL="${{ vars.VERCEL_URL }}"
           VERCEL_URL="$(printf '%s' "$VERCEL_URL" | sed 's:/*$::')"
-          curl -sf -X POST \
+          STATUS=$(curl -sf -X POST \
+            -w "%{http_code}" \  
             -H "X-Banner-Key: ${BANNER_KEY}" \
             -H "repo-name: ${{ github.event.repository.name }}" \
             "${VERCEL_URL}/reset"
+          
+          if [ "$STATUS" = "200" ]; then
+            echo "::notice all good"
+          elif [ "$STATUS" = "401" ]; then
+            echo "::warning please configure the BANNER_KEY secret to match the one you use in your backend"
+          elif [ "$STATUS" = "500" ]; then
+            echo "::error ::error something went wrong"
+          else 
+            echo "::notice something"
+          fi

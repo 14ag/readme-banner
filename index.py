@@ -22,8 +22,7 @@ IMAGES_paths = list(IMG_DIR.glob("*.webp"))
 
 IMAGES = [i.name for i in IMAGES_paths]
 
-# combined window in seconds: 30s rate limit + 5s post-response timeout
-RATE_LIMIT_TIME = 1
+RATE_LIMIT_TIME = 2
 
 
 value_bindings = {
@@ -41,7 +40,7 @@ def serve_image(img_: str) -> Response:
     image_ = IMG_DIR / img_
     # return 404 if the file is somehow missing
     if not image_.exists():
-        raise HTTPException(status_code=404, detail="Image not found")
+        raise HTTPException(status_code=410, detail="Image not found")
 
     img_bytes = image_.read_bytes()
 
@@ -66,10 +65,10 @@ async def jitter(string):
     await asyncio.sleep(timer)
 
 
-def verify_banner_header(x_banner_key: str) -> None:
+async def verify_banner_key(x_banner_key: str) -> None:
     expected_key = os.environ.get("BANNER_KEY", "")
     if not x_banner_key or x_banner_key != expected_key:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=401, detail="unauthorised")
 
 
 @app.get("/banner")
@@ -78,7 +77,7 @@ async def main(
     x_banner_key: str = Header(default="", alias="X-Banner-Key"),
 ) -> Response:
     # --- step 1: verify the api key ---
-    verify_banner_header(x_banner_key)
+    await verify_banner_key(x_banner_key)
 
     # --- step 2: request jitter ---
     await jitter(repo_name)
@@ -95,7 +94,7 @@ async def main(
 
     now = datetime.now(timezone.utc)
     if now < available_at:
-        raise HTTPException(status_code=403, detail="rate limit")
+        raise HTTPException(status_code=429, detail="too many requests")
 
     # --- update the rate limit ---
     new_available_at = (now + timedelta(seconds=RATE_LIMIT_TIME)).isoformat()
@@ -119,8 +118,12 @@ async def main(
     if not shown_banners0 == db.get_data()["shown_banners"]:
         return main(repo_name, x_banner_key)
     else:
-        db.set_data(db_data)
-        return serve_image(image_)
+        try:
+            db.set_data(db_data)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=e)
+        else:
+            return serve_image(image_)
 
 
 @app.post("/reset")
@@ -128,14 +131,20 @@ async def reset_banner_cycle(
     repo_name: str = Header(default="readme-banner", alias="repo-name"),
     x_banner_key: str = Header(default="", alias="X-Banner-Key"),
 ):
-    verify_banner_header(x_banner_key)
+    verify_banner_key(x_banner_key)
     db_data = {"rate_limit": {repo_name: datetime.now(timezone.utc).isoformat()}}
-    db.reset_data(db_data)
-    raise HTTPException(status_code=200, detail="reset successful")
+    try:
+        db.reset_data(db_data)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=e)
+    else:
+        return Response(status_code=200)
 
 
 @app.get("/")
 @app.get("/health")
 async def health():
     # simple liveness check endpoint for debugging
-    raise HTTPException(status_code=200, detail="OK")
+    return Response(
+        content="Backend is doing fine", status_code=200, media_type="text/plain"
+    )
