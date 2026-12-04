@@ -130,7 +130,6 @@ async def reset_banner_cycle(
     verify_banner_header(x_banner_key)
     db_data = {"rate_limit": {repo_name: datetime.now(timezone.utc).isoformat()}}
     db.reset_data(db_data)
-
     return {"status": "ok", "reset": True}
 
 
