@@ -128,10 +128,8 @@ async def reset_banner_cycle(
     x_banner_key: str = Header(default="", alias="X-Banner-Key"),
 ):
     verify_banner_header(x_banner_key)
-    db_data = db.get_data()
-    db_data["shown_banners"].clear()
-    db_data["rate_limit"].update({repo_name: datetime.now(timezone.utc).isoformat()})
-    db.set_data(db_data)
+    db_data = {"rate_limit": {repo_name: datetime.now(timezone.utc).isoformat()}}
+    db.reset_data(db_data)
 
     return {"status": "ok", "reset": True}
 

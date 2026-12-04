@@ -8,6 +8,8 @@ class Database:
 
     client: redis.Redis
 
+    data = dict(shown_banners=list(), rate_limit=dict())
+
     def __init__(
         self, host: str, port: int, username: Optional[str], password: Optional[str]
     ) -> None:
@@ -23,20 +25,21 @@ class Database:
 
     def get_data(self) -> Dict[str, Any]:
 
-        if not self.client.exists("readme-banner"):
-            data = dict(shown_banners=set(), rate_limit=dict())
-        else:
+        if self.client.exists("readme-banner"):
             raw_data = self.client.get("readme-banner")
-            data = json.loads(raw_data)
-            shown_banner_set = set(data["shown_banners"])
-            data.update({"shown_banners": shown_banner_set})
-
-        return data
+            self.data = json.loads(raw_data)
+        shown_banner_set = set(self.data["shown_banners"])
+        self.data.update({"shown_banners": shown_banner_set})
+        return self.data
 
     def set_data(self, data: Dict[str, Any]) -> None:
         shown_banner_arr = list(str(i) for i in data["shown_banners"])
         data.update({"shown_banners": shown_banner_arr})
         self.client.set("readme-banner", json.dumps(data))
+
+    def reset_data(self, data: Dict[str, Any]) -> None:
+        self.data.update({"rate_limit": data["rate_limit"]})
+        self.client.set("readme-banner", json.dumps(self.data))
 
     def close(self) -> None:
         """Close underlying Redis client connections."""
