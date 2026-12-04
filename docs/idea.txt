@@ -1,0 +1,27 @@
+how it should work:
+i want to create a function that returns a random banner to be placed at the top of a readme 
+
+frontend
+link to the backend is placed on the readme
+the link sends a request to the backend with a unique-custom-key as an argument
+that key is set in the .env file that will be in the backend
+on the frontend, the user stores the unique-custom-key variable in githubs environment settings
+
+backend
+the backend receives the request, verifies the unique-custom-key.
+if true, backend returns a random picture from the 30 in the src folder
+backend then saves that number in the database so as to remember not to return it again until all images are cycled through. to make chances of unique photo 100% per cycle
+on the 30th request, the backend restarts the whole cycle by clearing the database history
+for rate limiting, requests made within the same 30 secs return the same picture. timeout of 5 secs after each response
+
+database
+receives requests to store a number or delete all numbers 
+
+
+tech stack:
+typescript
+python
+supabase
+vercel
+
+so far the folder ./src/img has 30 webp images cropped in the ratio 3:1 

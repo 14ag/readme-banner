@@ -10,7 +10,7 @@ this system is a backend that rotatates the banner image on GitHub README files.
 - `GET /banner` gets one cool banner image
 - `POST /reset` resets the cycle 
 
-read [Deployment Notes](DEPLOY.md) for setup instructions
+read [Deployment Notes](docs/DEPLOY.md) for setup instructions
 
 
 GitHub proxies README images through its camo CDN, so banner changes may appear after a few minutes

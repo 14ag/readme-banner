@@ -1,0 +1,16 @@
+
+##show_banners
+
+
+
+
+
+db={
+    show_banners: [1, ..],
+    rate_limit: {
+        ${repo-name} : ${repo-available-at},
+        ..
+        }
+         
+    }
+
