@@ -21,7 +21,11 @@ permissions:
   contents: write
 
 jobs:
+  cleanup-legacy-banner:
+    uses: 14ag/readme-banner/.github/workflows/cleanup-legacy-banner.yml@main
+
   update-banner:
+    needs: cleanup-legacy-banner
     runs-on: ubuntu-latest
 
     steps:

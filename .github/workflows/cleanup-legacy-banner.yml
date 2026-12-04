@@ -1,0 +1,37 @@
+name: Cleanup Legacy Banner
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Remove assets folder and old README banner link
+        shell: bash
+        run: |
+          rm -rf assets
+
+          if [ -f README.md ]; then
+            sed -i '\|^!\[Banner\](\./assets/banner\.webp)$|d' README.md
+            # Trim leading blank lines left after removing the old banner
+            sed -i '/./,$!d' README.md
+          fi
+
+      - name: Commit and push if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+          git diff --cached --quiet && exit 0
+
+          git commit -m "chore: remove legacy banner assets"
+          git push
