@@ -12,7 +12,7 @@ from api.data import Database
 # load env vars from .env in local dev
 load_dotenv()
 
-app = FastAPI(title="readme banner")
+app = FastAPI(title="readme banner", telemetry={"logs": False})
 
 # path to the images folder relative to this file
 IMG_DIR = Path(__file__).parents[0] / "src" / "img"
