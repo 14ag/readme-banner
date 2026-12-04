@@ -2,6 +2,15 @@ name: 'README Banner Actions'
 description: 'Dynamic banner management for your README—automatically rotate, update, and display banners'
 author: '14ag'
 
+
+inputs:
+  GITHUB_TOKEN:
+    description: Secret GitHub API token to use for making API requests.
+    default: ${{ github.token }}
+    required: false
+
+
+
 branding:
   icon: 'image'
   color: 'blue'

@@ -48,6 +48,7 @@ def serve_image(img_: str) -> Response:
     return Response(
         content=img_bytes,
         media_type="image/webp",
+        status_code=200,
         headers={
             # prevent GitHub and CDNs from caching this response
             "Cache-Control": "no-cache no-store must-revalidate",
@@ -58,11 +59,11 @@ def serve_image(img_: str) -> Response:
 
 
 # deterministic delay in the server before the db read
-def jitter(string):
+async def jitter(string):
     digest = hashlib.md5(string.encode()).digest()
     value = int.from_bytes(digest[:8], byteorder="big", signed=False)
     timer = value % 31
-    asyncio.sleep(timer)
+    await asyncio.sleep(timer)
 
 
 def verify_banner_header(x_banner_key: str) -> None:
@@ -80,7 +81,7 @@ async def main(
     verify_banner_header(x_banner_key)
 
     # --- step 2: request jitter ---
-    jitter(repo_name)
+    await jitter(repo_name)
 
     # --- step 3: db ---
     db_data = db.get_data()
@@ -130,11 +131,11 @@ async def reset_banner_cycle(
     verify_banner_header(x_banner_key)
     db_data = {"rate_limit": {repo_name: datetime.now(timezone.utc).isoformat()}}
     db.reset_data(db_data)
-    return {"status": "ok", "reset": True}
+    raise HTTPException(status_code=200, detail="reset successful")
 
 
 @app.get("/")
 @app.get("/health")
 async def health():
     # simple liveness check endpoint for debugging
-    return {"status": "ok"}
+    raise HTTPException(status_code=200, detail="OK")
